@@ -1,0 +1,50 @@
+# ============================== Filebeat inputs ===============================
+
+filebeat.inputs:
+# ============================== Docker Logs ===================================
+- type: filestream
+  id: docker-logs
+  enabled: true
+  paths:
+    - /var/lib/docker/containers/*/*.log
+
+  parsers:
+    - ndjson:
+        keys_under_root: true
+        add_error_key: true
+        message_key: log
+
+  fields:
+    log_type: container
+  fields_under_root: true
+# ============================== System Logs ==================================
+- type: filestream
+  id: system-logs
+  enabled: true
+  paths:
+    - /var/log/syslog
+    - /var/log/auth.log
+    - /var/log/kern.log
+
+  fields:
+    log_type: system
+  fields_under_root: true
+# ============================= Global processor =============================
+processors:
+  - add_host_metadata: ~
+  - add_docker_metadata:
+      host: "unix://var/run/docker.sock"
+#============================== Output =======================================
+output.logstash:
+  hosts: ["logstash:5044"]
+# ============================ Logging Settings =============================
+logging.level: info
+logging.to_files: false
+logging.to_stderr: true
+logging.files:
+  path: /usr/share/filebeat/logs
+  name: filebeat.log
+  keepfiles: 5
+  permissions: 0644
+
+
